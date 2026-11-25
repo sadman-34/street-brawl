@@ -1,0 +1,194 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #07080a;
+  font-family: monospace, sans-serif;
+}
+
+#viewport-lock {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #07080a;
+  overflow: hidden;
+}
+
+#game-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 75vh;
+  max-height: 133.333vw;
+  aspect-ratio: 3 / 4;
+  background: #0c0e12;
+  overflow: hidden;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.9);
+}
+
+/* Exact full-bleed lock on 240x320 feature phone displays */
+@media screen and (max-width: 245px) and (max-height: 325px) {
+  #game-shell {
+    width: 240px;
+    height: 320px;
+    max-width: 240px;
+    max-height: 320px;
+    box-shadow: none;
+  }
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Boot Screen */
+#boot-screen {
+  position: absolute;
+  inset: 0;
+  background: #090b0e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 16px;
+  text-align: center;
+}
+
+#boot-screen.fade-out {
+  display: none;
+}
+
+.boot-logo {
+  font-size: 20px;
+  font-weight: bold;
+  color: #f3f4f6;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.boot-logo .accent {
+  color: #84cc16;
+}
+
+.boot-bar {
+  width: 70%;
+  height: 6px;
+  background: #1a2028;
+  border: 1px solid #374151;
+  margin-bottom: 8px;
+}
+
+#boot-fill {
+  width: 100%;
+  height: 100%;
+  background: #84cc16;
+  transition: width 0.25s ease;
+}
+
+.boot-sub {
+  font-size: 9px;
+  color: #9ca3af;
+  letter-spacing: 0.5px;
+}
+
+/* Adaptive Touch Overlay (Hidden on T9 Keypads & Desktop PC) */
+#touch-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#touch-overlay.hidden {
+  display: none !important;
+}
+
+.touch-zone-left {
+  position: absolute;
+  left: 3%;
+  bottom: 3%;
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  pointer-events: auto;
+}
+
+.touch-zone-right {
+  position: absolute;
+  right: 3%;
+  bottom: 3%;
+  width: 44%;
+  aspect-ratio: 1.25 / 1;
+  pointer-events: auto;
+}
+
+.touch-top-bar {
+  position: absolute;
+  top: 13%;
+  right: 2.5%;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.t-btn {
+  position: absolute;
+  background: rgba(20, 26, 34, 0.42);
+  border: 1.5px solid rgba(163, 230, 53, 0.45);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: monospace, sans-serif;
+  font-weight: bold;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.t-btn.active {
+  background: rgba(132, 204, 22, 0.65);
+  border-color: #ecfccb;
+  color: #090d05;
+  transform: scale(0.94);
+}
+
+/* D-Pad layout */
+.dpad-up    { width: 32%; height: 32%; left: 34%; top: 0; border-radius: 6px; }
+.dpad-down  { width: 32%; height: 32%; left: 34%; bottom: 0; border-radius: 6px; }
+.dpad-left  { width: 32%; height: 32%; left: 0; top: 34%; border-radius: 6px; }
+.dpad-right { width: 32%; height: 32%; right: 0; top: 34%; border-radius: 6px; }
+
+/* Action & Special Buttons */
+.act-p  { width: 34%; height: 42%; right: 34%; bottom: 4%; border-color: rgba(96, 165, 250, 0.65); }
+.act-k  { width: 34%; height: 42%; right: 0; bottom: 18%; border-color: rgba(248, 113, 113, 0.65); }
+.act-s1 { width: 27%; height: 33%; left: 4%; bottom: 26%; font-size: 9px; border-color: rgba(250, 204, 21, 0.6); }
+.act-s2 { width: 27%; height: 33%; left: 26%; top: 2%; font-size: 9px; border-color: rgba(251, 146, 60, 0.65); }
+.act-s3 { width: 29%; height: 36%; right: 4%; top: 0; font-size: 9px; border-color: rgba(232, 121, 249, 0.75); }
+
+.t-mini {
+  position: static;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 9px;
+}

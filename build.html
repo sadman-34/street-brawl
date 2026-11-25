@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STREET BRAWL: 240 — Roster & 100-Point Stat Inspector</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0d10;
+      color: #e6edf3;
+      font-family: monospace, sans-serif;
+      padding: 16px;
+      line-height: 1.4;
+    }
+    header {
+      border-bottom: 2px solid #84cc16;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { font-size: 18px; color: #a3e635; letter-spacing: 1px; }
+    .launch-links a {
+      background: #84cc16;
+      color: #090d05;
+      text-decoration: none;
+      padding: 6px 12px;
+      font-weight: bold;
+      border-radius: 3px;
+      margin-left: 6px;
+      font-size: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #14181f;
+      border: 1px solid #2b323b;
+      border-radius: 4px;
+      padding: 12px;
+    }
+    .card-top {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #232931;
+      padding-bottom: 8px;
+    }
+    canvas.preview {
+      background: #090b0e;
+      border: 1px solid #303842;
+      image-rendering: pixelated;
+    }
+    .title { font-size: 15px; font-weight: bold; color: #fff; }
+    .archetype { font-size: 11px; color: #a3e635; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      border-radius: 2px;
+      font-weight: bold;
+    }
+    .ok { background: #1a3812; color: #a3e635; border: 1px solid #4d7c0f; }
+    .err { background: #450a0a; color: #fca5a5; border: 1px solid #b91c1c; }
+    .stat-row {
+      display: flex;
+      align-items: center;
+      font-size: 11px;
+      margin: 4px 0;
+    }
+    .stat-lbl { width: 36px; font-weight: bold; color: #9ca3af; }
+    .stat-val { width: 28px; text-align: right; padding-right: 6px; color: #fff; }
+    .bar-bg { flex: 1; height: 8px; background: #090b0e; border: 1px solid #2a313a; }
+    .bar-fg { height: 100%; background: #84cc16; }
+    .specials { margin-top: 10px; font-size: 11px; }
+    .spec-item {
+      background: #0e1116;
+      padding: 5px 7px;
+      margin-top: 4px;
+      border-left: 3px solid #84cc16;
+    }
+    .spec-cost { color: #facc15; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>STREET BRAWL: 240 — BUILD & ROSTER INSPECTOR</h1>
+      <div style="font-size:12px;color:#9ca3af;">Strict 100-Point Allocation Audit & Procedural Fighter Renderer</div>
+    </div>
+    <div class="launch-links">
+      <a href="index.html">LAUNCH INDEX.HTML</a>
+      <a href="run.html">LAUNCH RUN.HTML (FEATURE PHONE)</a>
+    </div>
+  </header>
+
+  <div id="roster-grid" class="grid"></div>
+
+  <script src="js/roster.js"></script>
+  <script src="js/engine.js"></script>
+  <script>
+    (function() {
+      var grid = document.getElementById('roster-grid');
+      var list = window.ROSTER;
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i];
+        var s = f.stats;
+        var sum = s.HP + s.ATK + s.SPD + s.DEF + s.CHG;
+        var card = document.createElement('div');
+        card.className = 'card';
+
+        var statKeys = ['HP', 'ATK', 'SPD', 'DEF', 'CHG'];
+        var barsHtml = '';
+        for (var k = 0; k < statKeys.length; k++) {
+          var key = statKeys[k];
+          var val = s[key];
+          var pct = Math.min(100, Math.round((val / 40) * 100));
+          barsHtml +=
+            '<div class="stat-row">' +
+              '<span class="stat-lbl">' + key + '</span>' +
+              '<span class="stat-val">' + val + '</span>' +
+              '<div class="bar-bg"><div class="bar-fg" style="width:' + pct + '%;background:' + f.palette.accent + '"></div></div>' +
+            '</div>';
+        }
+
+        var specHtml = '';
+        for (var j = 0; j < f.specials.length; j++) {
+          var sp = f.specials[j];
+          specHtml +=
+            '<div class="spec-item" style="border-left-color:' + f.palette.accent + '">' +
+              '<span class="spec-cost">[' + sp.cost + '% CHG]</span> <strong>' + sp.name + '</strong> (' + sp.type.toUpperCase() + ') — DMG: ' + sp.dmg +
+            '</div>';
+        }
+
+        card.innerHTML =
+          '<div class="card-top">' +
+            '<canvas class="preview" id="prev-' + i + '" width="64" height="80"></canvas>' +
+            '<div>' +
+              '<div class="title">' + f.name + '</div>' +
+              '<div class="archetype" style="color:' + f.palette.accent + '">' + f.title + '</div>' +
+              '<div class="badge ' + (sum === 100 ? 'ok' : 'err') + '">TOTAL: ' + sum + ' / 100 PTS</div>' +
+            '</div>' +
+          '</div>' +
+          barsHtml +
+          '<div class="specials">' + specHtml + '</div>';
+
+        grid.appendChild(card);
+
+        var cvs = document.getElementById('prev-' + i);
+        var ctx = cvs.getContext('2d');
+        if (window.GameRenderer && window.GameRenderer.drawFighterSprite) {
+          window.GameRenderer.drawFighterSprite(ctx, f, 32, 72, 1, 'idle', 0, false);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
