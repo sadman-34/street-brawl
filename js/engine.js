@@ -6,6 +6,10 @@
   var STAGE_RIGHT = 222;
   var GRAVITY = 0.58;
 
+  function playSfx(name) {
+    if (window.SoundFX) window.SoundFX.play(name);
+  }
+
   var GameRenderer = {
     drawFighterSprite: function(ctx, fData, x, y, facing, state, animFrame, hitFlash, specialActive, ghostAlpha) {
       ctx.save();
@@ -30,7 +34,6 @@
         ctx.translate(8, 0);
       }
 
-      // Ground Shadow
       if (state !== 'ko' && typeof ghostAlpha !== 'number') {
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.beginPath();
@@ -38,7 +41,6 @@
         ctx.fill();
       }
 
-      // Special Aura Glow
       if (specialActive && typeof ghostAlpha !== 'number') {
         ctx.fillStyle = p.aura;
         ctx.globalAlpha = 0.32 + Math.sin(animFrame * 0.6) * 0.12;
@@ -51,29 +53,24 @@
       var skin = hitFlash ? '#ffffff' : p.skin;
       var accent = hitFlash ? '#ffffff' : p.accent;
 
-      // Cape for Saitama
       if (b.headgear === 'bald_cape' && state !== 'ko') {
         ctx.fillStyle = hitFlash ? '#ffffff' : '#f8fafc';
         var capeWave = Math.sin(animFrame * 0.25) * 3;
         ctx.fillRect(-w * 0.65 - capeWave, -h + 12, 7, h - 16);
       }
 
-      // Legs / Football Shorts & Socks
       var legSwing = (state === 'walk') ? Math.sin(animFrame * 0.35) * 5 : 0;
       var legH = Math.round(h * 0.42);
       if (b.build === 'football') {
-        // Shorts
         ctx.fillStyle = secondary;
         ctx.fillRect(-w * 0.38 - legSwing, -legH, Math.round(w * 0.34), Math.round(legH * 0.48));
         ctx.fillRect(w * 0.06 + legSwing, -legH, Math.round(w * 0.34), Math.round(legH * 0.48));
-        // Bare knees + Team Socks
         ctx.fillStyle = skin;
         ctx.fillRect(-w * 0.36 - legSwing, -Math.round(legH * 0.52), Math.round(w * 0.30), 4);
         ctx.fillRect(w * 0.08 + legSwing, -Math.round(legH * 0.52), Math.round(w * 0.30), 4);
         ctx.fillStyle = primary;
         ctx.fillRect(-w * 0.36 - legSwing, -Math.round(legH * 0.36), Math.round(w * 0.30), Math.round(legH * 0.36));
         ctx.fillRect(w * 0.08 + legSwing, -Math.round(legH * 0.36), Math.round(w * 0.30), Math.round(legH * 0.36));
-        // Golden/Neon Football Cleats
         ctx.fillStyle = accent;
         ctx.fillRect(-w * 0.40 - legSwing, -4, Math.round(w * 0.40), 4);
         ctx.fillRect(w * 0.06 + legSwing, -4, Math.round(w * 0.42), 4);
@@ -86,25 +83,21 @@
         ctx.fillRect(w * 0.06 + legSwing, -4, Math.round(w * 0.40), 4);
       }
 
-      // Torso
       var torsoH = Math.round(h * 0.38);
       var torsoY = -legH - torsoH + breathe - walkBob;
       ctx.fillStyle = primary;
       ctx.fillRect(-w * 0.46, torsoY, Math.round(w * 0.92), torsoH);
 
-      // Vertical Stripes for Messi & Maradona Argentina Kits
       if (fData.id === 'messi' || fData.id === 'maradona') {
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(-w * 0.25, torsoY, 3, torsoH);
         ctx.fillRect(w * 0.12, torsoY, 3, torsoH);
       }
-      // White Sleeves for Henry Arsenal Kit
       if (fData.id === 'henry') {
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(-w * 0.46, torsoY, 4, 8);
       }
 
-      // Belt / Waist Trim
       ctx.fillStyle = secondary;
       ctx.fillRect(-w * 0.46, torsoY + torsoH - 4, Math.round(w * 0.92), 4);
       if (b.build === 'heavy') {
@@ -112,15 +105,12 @@
         ctx.fillRect(-3, torsoY + 5, 6, 6);
       }
 
-      // Head
       var headSize = 11;
       var headY = torsoY - headSize;
       ctx.fillStyle = skin;
       ctx.fillRect(-5, headY, headSize, headSize);
 
-      // Eyes / Blindfold / Whiskers
       if (b.headgear === 'hair_gojo') {
-        // Black Blindfold
         ctx.fillStyle = '#09090b';
         ctx.fillRect(-5, headY + 2, 11, 4);
       } else {
@@ -133,7 +123,6 @@
         ctx.fillRect(0, headY + 8, 3, 1);
       }
 
-      // Detailed Hairstyles & Headgear for All 31 Fighters
       var hg = b.headgear;
       if (hg === 'cap') {
         ctx.fillStyle = primary; ctx.fillRect(-6, headY - 2, 12, 4); ctx.fillRect(2, headY, 8, 2);
@@ -192,7 +181,7 @@
         ctx.fillRect(-6, headY - 4, 13, 5);
       } else if (hg === 'bald_cape') {
         ctx.fillStyle = '#fef08a';
-        ctx.fillRect(-2, headY + 1, 2, 2); // Bald head shine!
+        ctx.fillRect(-2, headY + 1, 2, 2);
       } else if (hg === 'hair_zoro') {
         ctx.fillStyle = '#16a34a';
         ctx.fillRect(-6, headY - 5, 12, 5);
@@ -205,20 +194,19 @@
       } else if (hg === 'hair_zlatan') {
         ctx.fillStyle = '#292524';
         ctx.fillRect(-6, headY - 4, 12, 4);
-        ctx.fillRect(-9, headY - 2, 4, 4); // Topknot bun
+        ctx.fillRect(-9, headY - 2, 4, 4);
       } else if (hg === 'hair_haaland') {
         ctx.fillStyle = '#fef08a';
         ctx.fillRect(-6, headY - 4, 12, 4);
-        ctx.fillRect(-9, headY - 1, 4, 6); // Blond ponytail
+        ctx.fillRect(-9, headY - 1, 4, 6);
       } else if (hg === 'hair_maradona') {
         ctx.fillStyle = '#09090b';
         ctx.fillRect(-7, headY - 5, 14, 8);
       } else if (hg === 'hair_zidane') {
         ctx.fillStyle = '#44403c';
-        ctx.fillRect(-5, headY - 1, 3, 3); // Classic Zizou sides
+        ctx.fillRect(-5, headY - 1, 3, 3);
       }
 
-      // Football at Feet for Football Legends when idle/walking
       if (b.weapon === 'ball' && state !== 'ko' && typeof ghostAlpha !== 'number') {
         var ballBounce = Math.abs(Math.sin(animFrame * 0.22)) * 3;
         ctx.fillStyle = '#ffffff';
@@ -229,7 +217,6 @@
         ctx.fillRect(9, -4 - ballBounce, 2, 2);
       }
 
-      // Arms & Weapons
       ctx.fillStyle = skin;
       if (state === 'punch' || state === 'special') {
         ctx.fillRect(2, torsoY + 3, Math.round(w * 0.85), 5);
@@ -314,9 +301,11 @@
     afterimages: [],
     specialEffects: [],
     difficulty: 'normal',
+    mode: 'arcade',
 
-    startMatch: function(p1Data, p2Data, difficulty) {
+    startMatch: function(p1Data, p2Data, difficulty, mode) {
       this.difficulty = difficulty || 'normal';
+      this.mode = mode || 'arcade';
       this.round = 1;
       this.p1Wins = 0;
       this.p2Wins = 0;
@@ -334,6 +323,11 @@
       this.p2.facing = -1; this.p2.grounded = true; this.p2.hp = this.p2.maxHp;
       this.p2.state = 'idle'; this.p2.attackTimer = 0; this.p2.hitTimer = 0; this.p2.activeSpecial = null;
 
+      if (this.mode === 'training') {
+        this.p1.charge = 100;
+        this.p2.charge = 0;
+      }
+
       this.timer = 60;
       this.timerFrames = 0;
       this.particles = [];
@@ -346,10 +340,17 @@
       this.darknessTimer = 0;
       this.flashAlpha = 0;
 
-      this.phase = 'intro';
-      this.phaseTimer = 75;
-      this.bannerText = 'ROUND ' + this.round;
-      this.bannerSub = 'READY...';
+      if (this.mode === 'training') {
+        this.phase = 'fight';
+        this.phaseTimer = 0;
+        this.bannerText = '';
+        this.bannerSub = '';
+      } else {
+        this.phase = 'intro';
+        this.phaseTimer = 75;
+        this.bannerText = 'ROUND ' + this.round;
+        this.bannerSub = 'READY...';
+      }
       if (window.BotAI) window.BotAI.reset();
     },
 
@@ -403,7 +404,9 @@
       var spec = fighter.data.specials[tierIdx];
       if (!spec || fighter.charge < spec.cost) return false;
 
-      fighter.charge = Math.max(0, fighter.charge - spec.cost);
+      if (this.mode !== 'training') {
+        fighter.charge = Math.max(0, fighter.charge - spec.cost);
+      }
       fighter.state = 'special';
       fighter.attackType = 'sp' + (tierIdx + 1);
       fighter.activeSpecial = spec;
@@ -411,6 +414,17 @@
 
       var startX = fighter.x;
       var startY = fighter.y;
+
+      // Special SFX Routing
+      if (tierIdx === 2) {
+        playSfx(spec.type === 'ult_beam' ? 'sp_beam' : 'sp_ult');
+      } else if (spec.type === 'teleport') {
+        playSfx('teleport');
+      } else if (spec.type === 'projectile') {
+        playSfx(fighter.data.category === 'football' ? 'ball_kick' : 'sp_proj');
+      } else {
+        playSfx('sp_dash');
+      }
 
       if (tierIdx === 2) {
         this.hitStop = 8;
@@ -490,7 +504,7 @@
       var finalDmg = Math.max(1, Math.round(rawDmg));
       defender.hp = Math.max(0, defender.hp - finalDmg);
 
-      if (!isSpecial) {
+      if (!isSpecial && this.mode !== 'training') {
         var chgMult = 0.8 + (attacker.data.stats.CHG * 0.028);
         var gained = finalDmg * 1.45 * chgMult;
         attacker.charge = Math.min(100, attacker.charge + gained);
@@ -510,6 +524,7 @@
           this.shakeMag = 3.0;
         }
       } else {
+        playSfx('block');
         this.spawnSparks(defender.x, defender.y - 28, '#93c5fd', 5);
         this.spawnPopup(defender.x, defender.y - 46, 'BLOCK', '#93c5fd');
       }
@@ -584,8 +599,10 @@
         else if (input.sp2 && f.charge >= 66) this.triggerSpecial(f, opp, 1);
         else if (input.sp1 && f.charge >= 33) this.triggerSpecial(f, opp, 0);
         else if (input.punch) {
+          playSfx('punch');
           f.state = 'punch'; f.attackType = 'punch'; f.attackTimer = 14; f.attackHitApplied = false; f.lastMove = 'punch';
         } else if (input.kick) {
+          playSfx('kick');
           f.state = 'kick'; f.attackType = 'kick'; f.attackTimer = 18; f.attackHitApplied = false; f.lastMove = 'kick';
         }
       }
@@ -632,20 +649,40 @@
 
       if (this.phase === 'intro') {
         this.phaseTimer--;
-        if (this.phaseTimer === 30) { this.bannerText = 'FIGHT!'; this.bannerSub = ''; }
+        if (this.phaseTimer === 30) {
+          this.bannerText = 'FIGHT!';
+          this.bannerSub = '';
+          playSfx('fight');
+        }
         if (this.phaseTimer <= 0) this.phase = 'fight';
         this.p1.animFrame++; this.p2.animFrame++;
         return null;
       }
 
       if (this.phase === 'fight') {
-        this.timerFrames++;
-        if (this.timerFrames >= 60) {
-          this.timerFrames = 0;
-          if (this.timer > 0) this.timer--;
+        // Training Mode: Infinite 100% Charge + Auto-Refill HP when idle
+        if (this.mode === 'training') {
+          this.p1.charge = 100;
+          if (this.p2.hp <= 15 && this.p2.hitTimer === 0) {
+            this.p2.hp = this.p2.maxHp;
+            this.spawnPopup(this.p2.x, this.p2.y - 54, 'HP RESET', '#38bdf8');
+          }
+          if (this.p1.hp <= 15 && this.p1.hitTimer === 0) {
+            this.p1.hp = this.p1.maxHp;
+          }
+        } else {
+          this.timerFrames++;
+          if (this.timerFrames >= 60) {
+            this.timerFrames = 0;
+            if (this.timer > 0) this.timer--;
+          }
         }
 
-        var botInput = window.BotAI ? window.BotAI.update(this.p2, this.p1, this.difficulty) : {};
+        // In Training mode, CPU stands as a sparring dummy (blocks occasionally if on hard, never KOs you)
+        var botInput = (this.mode === 'training')
+          ? {}
+          : (window.BotAI ? window.BotAI.update(this.p2, this.p1, this.difficulty) : {});
+
         this.updateFighter(this.p1, this.p2, p1Input);
         this.updateFighter(this.p2, this.p1, botInput);
 
@@ -686,11 +723,12 @@
           }
         }
 
-        if (this.p1.hp <= 0 || this.p2.hp <= 0 || this.timer <= 0) {
+        if (this.mode !== 'training' && (this.p1.hp <= 0 || this.p2.hp <= 0 || this.timer <= 0)) {
           this.phase = 'ko';
           this.phaseTimer = 95;
           this.shakeTimer = 14;
           this.shakeMag = 3.5;
+          playSfx('ko');
 
           if (this.p1.hp <= 0 && this.p2.hp <= 0) {
             this.bannerText = 'DOUBLE KO'; this.bannerSub = 'DRAW ROUND';
@@ -850,7 +888,6 @@
         ctx.scale(dir, 1);
 
         if (pr.isBall) {
-          // Blazing Aura + Spinning Pentagon Football
           ctx.fillStyle = pr.color;
           ctx.globalAlpha = 0.4;
           ctx.beginPath();
@@ -867,7 +904,6 @@
           ctx.fillRect(-3, -3, 2.5, 2.5);
           ctx.fillRect(1, 1, 2.5, 2.5);
         } else if (pr.fx === 'naruto_shuriken') {
-          // Giant Spinning Wind Rasenshuriken
           ctx.rotate(pr.age * 0.65);
           ctx.fillStyle = '#38bdf8';
           ctx.fillRect(-13, -2, 26, 4);
@@ -877,7 +913,6 @@
           ctx.arc(0, 0, 5, 0, Math.PI * 2);
           ctx.fill();
         } else if (pr.fx === 'ichigo_getsuga' || pr.fx === 'zoro_phoenix') {
-          // Crescent Moon Slash Wave
           ctx.strokeStyle = pr.color;
           ctx.lineWidth = 4;
           ctx.beginPath();
@@ -906,7 +941,6 @@
           }
           ctx.closePath(); ctx.stroke();
         } else {
-          // Energy Spheres (Kamehameha/Galick/BigBang/Blue/Red/Fireball/Spear)
           var pulse = Math.sin(pr.age * 0.6) * 2;
           ctx.fillStyle = pr.color;
           ctx.globalAlpha = 0.4;
@@ -945,7 +979,6 @@
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // 1. BEAM ULTIMATES (Kamehameha, Final Flash, Kurama, Susanoo Arrow, Hollow Purple, Bankai, Serious Punch, Football Laser Volleys)
         if (fx === 'goku_kamehameha' || fx === 'vegeta_finalflash' || fx === 'naruto_kurama' ||
             fx === 'sasuke_susanoo' || fx === 'gojo_purple' || fx === 'ichigo_bankai' ||
             fx === 'saitama_serious' || fx === 'zlatan_ult' || fx === 'haaland_thor' ||
@@ -953,31 +986,22 @@
           var beamH = Math.max(4, (1 - prog) * 26);
           var beamEnd = ox + dir * 210;
 
-          // Special Iconography behind beam
           if (fx === 'naruto_kurama') {
-            // Nine-Tails Fox Chakra Silhouette
             ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(ox, oy - 36, 26, Math.PI, 0); ctx.stroke();
           } else if (fx === 'sasuke_susanoo') {
-            // Violet Susanoo Ribcage & Bow
             ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.arc(ox + dir * 6, oy - 28, 24, -1.3, 1.3); ctx.stroke();
           } else if (fx === 'gojo_purple') {
-            // Giant Hollow Purple Orb traveling across beam
             ctx.fillStyle = '#c084fc';
             ctx.beginPath(); ctx.arc(ox + dir * (20 + prog * 160), oy - 28, 18, 0, Math.PI * 2); ctx.fill();
           }
 
-          // Outer Plasma Beam
           ctx.fillStyle = e.color;
           ctx.fillRect(Math.min(ox, beamEnd), oy - 28 - beamH, Math.abs(beamEnd - ox), beamH * 2);
-          // White Hot Core
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(Math.min(ox, beamEnd), oy - 28 - beamH * 0.38, Math.abs(beamEnd - ox), beamH * 0.76);
-        }
-
-        // 2. SKY DROP / METEOR / SPIRIT BOMB / BAJRANG / CROWN / MELTDOWN / SIUUU
-        else if (fx === 'goku_spiritbomb' || fx === 'madara_meteor' || fx === 'luffy_bajrang' ||
+        } else if (fx === 'goku_spiritbomb' || fx === 'madara_meteor' || fx === 'luffy_bajrang' ||
                  fx === 'goro_meltdown' || fx === 'cr7_siuuu' || fx === 'pele_crown' ||
                  fx === 'obito_juubi') {
           var dropY = 44 + prog * (STAGE_FLOOR - 64);
@@ -992,26 +1016,20 @@
             ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.arc(tx, dropY, 32, 0, Math.PI * 2); ctx.stroke();
           } else if (fx === 'luffy_bajrang') {
-            // Colossal White Gear 5 Fist descending from clouds
             ctx.fillStyle = '#f8fafc';
             ctx.fillRect(tx - 24, 38, 48, Math.max(10, dropY - 38));
             ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
             ctx.strokeRect(tx - 24, 38, 48, Math.max(10, dropY - 38));
           } else {
-            // Expanding Stadium / Reactor Dome
             var domeR = 16 + prog * 96;
             ctx.strokeStyle = e.color; ctx.lineWidth = 4;
             ctx.beginPath(); ctx.arc(ox, STAGE_FLOOR, domeR, Math.PI, 0); ctx.stroke();
             ctx.fillStyle = e.color; ctx.globalAlpha = 0.24;
             ctx.beginPath(); ctx.arc(ox, STAGE_FLOOR, domeR, Math.PI, 0); ctx.fill();
           }
-        }
-
-        // 3. ORBITAL PILLARS (Volt Judgment, Itachi Tsukuyomi, Kakashi Kamui, Shao Wrath)
-        else if (fx === 'volt_judgment' || fx === 'itachi_tsukuyomi' || fx === 'kakashi_kamui' ||
+        } else if (fx === 'volt_judgment' || fx === 'itachi_tsukuyomi' || fx === 'kakashi_kamui' ||
                  fx === 'shao_wrath' || fx === 'itachi_amaterasu') {
           if (fx === 'itachi_tsukuyomi') {
-            // Giant Blood Moon in Sky
             ctx.fillStyle = '#dc2626';
             ctx.beginPath(); ctx.arc(tx, 74, 22, 0, Math.PI * 2); ctx.fill();
           }
@@ -1020,10 +1038,7 @@
           ctx.fillRect(tx - pW, 38, pW * 2, STAGE_FLOOR - 38);
           ctx.fillStyle = (fx === 'itachi_amaterasu') ? '#09090b' : '#ffffff';
           ctx.fillRect(tx - pW * 0.38, 38, pW * 0.76, STAGE_FLOOR - 38);
-        }
-
-        // 4. MULTI-CLONE / DRIBBLE / SWORD CAGE BLITZ (Kira Storm, Levi, Tanjiro, Zoro, Messi, Neymar, Mbappe, Maradona)
-        else if (fx === 'kira_storm' || fx === 'levi_ult' || fx === 'tanjiro_sun' || fx === 'zoro_ashura' ||
+        } else if (fx === 'kira_storm' || fx === 'levi_ult' || fx === 'tanjiro_sun' || fx === 'zoro_ashura' ||
                  fx === 'messi_ankara' || fx === 'neymar_carnival' || fx === 'mbappe_wc' || fx === 'maradona_century') {
           var angles = [-2.4, -1.4, -0.4, 0.6, 2.2];
           for (var c = 0; c < angles.length; c++) {
@@ -1037,10 +1052,7 @@
           }
           ctx.strokeStyle = e.color; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(tx, ty - 26, 12 + prog * 34, 0, Math.PI * 2); ctx.stroke();
-        }
-
-        // 5. KENJI DRAGON FIST
-        else if (fx === 'kenji_dragon') {
+        } else if (fx === 'kenji_dragon') {
           ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 5;
           ctx.beginPath();
           for (var step = 0; step <= 24; step++) {
@@ -1050,10 +1062,7 @@
             if (step === 0) ctx.moveTo(dx, dy); else ctx.lineTo(dx, dy);
           }
           ctx.stroke();
-        }
-
-        // 6. TELEPORT WARPS (Kira Blink, Volt Teleport, Sasuke Swap, Itachi Crows, Obito Kamui, Ichigo Flash, Messi/Neymar/Pele/Henry)
-        else if (fx === 'kira_blink' || fx === 'volt_teleport' || fx === 'sasuke_swap' || fx === 'itachi_crows' ||
+        } else if (fx === 'kira_blink' || fx === 'volt_teleport' || fx === 'sasuke_swap' || fx === 'itachi_crows' ||
                  fx === 'obito_kamui' || fx === 'ichigo_flash' || fx === 'messi_dribble' ||
                  fx === 'neymar_elastico' || fx === 'pele_sombrero' || fx === 'henry_fake') {
           ctx.strokeStyle = e.color; ctx.lineWidth = 2;
@@ -1066,10 +1075,7 @@
           ctx.moveTo(tx - 20, ty - 46); ctx.lineTo(tx + 20, ty - 6);
           ctx.moveTo(tx + 20, ty - 46); ctx.lineTo(tx - 20, ty - 6);
           ctx.stroke();
-        }
-
-        // 7. RISING UPPERCUTS / BICYCLE KICKS / HAND OF GOD (Jack, Shao, CR7 Bicycle, Haaland KungFu, Maradona Hand)
-        else if (fx === 'jack_upper' || fx === 'shao_hammer' || fx === 'cr7_bicycle' ||
+        } else if (fx === 'jack_upper' || fx === 'shao_hammer' || fx === 'cr7_bicycle' ||
                  fx === 'haaland_kungfu' || fx === 'maradona_hand') {
           ctx.strokeStyle = e.color; ctx.lineWidth = 3.5;
           ctx.beginPath();
@@ -1077,20 +1083,15 @@
           ctx.stroke();
 
           if (fx === 'maradona_hand') {
-            // Glowing Golden Fist Halo
             ctx.fillStyle = '#facc15';
             ctx.beginPath(); ctx.arc(ox + dir * 10, oy - 48, 9, 0, Math.PI * 2); ctx.fill();
           }
-        }
-
-        // 8. ALL DASH / SLASH / VORTEX / ROULETTE / RASENGAN / CHIDORI RUSHES
-        else {
+        } else {
           ctx.strokeStyle = e.color; ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(ox + dir * 10, oy - 28, 24 + prog * 12, dir === 1 ? -1.1 : Math.PI - 1.1, dir === 1 ? 1.1 : Math.PI + 1.1);
           ctx.stroke();
 
-          // Speedlines trailing fighter
           for (var l = 0; l < 4; l++) {
             var ly = oy - 42 + l * 10;
             ctx.beginPath(); ctx.moveTo(ox - dir * 34, ly); ctx.lineTo(ox + dir * 8, ly); ctx.stroke();
@@ -1110,24 +1111,37 @@
       ctx.fillStyle = '#f8fafc';
       ctx.fillText(this.p1.data.name, 6, 10);
 
-      ctx.fillStyle = this.p1Wins >= 1 ? '#84cc16' : '#334155';
-      ctx.fillRect(54, 4, 6, 6);
-      ctx.fillStyle = this.p1Wins >= 2 ? '#84cc16' : '#334155';
-      ctx.fillRect(62, 4, 6, 6);
+      if (this.mode !== 'training') {
+        ctx.fillStyle = this.p1Wins >= 1 ? '#84cc16' : '#334155';
+        ctx.fillRect(54, 4, 6, 6);
+        ctx.fillStyle = this.p1Wins >= 2 ? '#84cc16' : '#334155';
+        ctx.fillRect(62, 4, 6, 6);
+      }
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#f8fafc';
       ctx.fillText(this.p2.data.name, 234, 10);
 
-      ctx.fillStyle = this.p2Wins >= 1 ? '#84cc16' : '#334155';
-      ctx.fillRect(180, 4, 6, 6);
-      ctx.fillStyle = this.p2Wins >= 2 ? '#84cc16' : '#334155';
-      ctx.fillRect(172, 4, 6, 6);
+      if (this.mode !== 'training') {
+        ctx.fillStyle = this.p2Wins >= 1 ? '#84cc16' : '#334155';
+        ctx.fillRect(180, 4, 6, 6);
+        ctx.fillStyle = this.p2Wins >= 2 ? '#84cc16' : '#334155';
+        ctx.fillRect(172, 4, 6, 6);
+      }
 
       ctx.textAlign = 'center';
-      ctx.font = 'bold 14px monospace';
-      ctx.fillStyle = this.timer <= 10 ? '#ef4444' : '#facc15';
-      ctx.fillText(this.timer < 10 ? '0' + this.timer : '' + this.timer, 120, 22);
+      if (this.mode === 'training') {
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('TRAIN', 120, 15);
+        ctx.font = 'bold 8px monospace';
+        ctx.fillStyle = '#facc15';
+        ctx.fillText('∞ CHG', 120, 25);
+      } else {
+        ctx.font = 'bold 14px monospace';
+        ctx.fillStyle = this.timer <= 10 ? '#ef4444' : '#facc15';
+        ctx.fillText(this.timer < 10 ? '0' + this.timer : '' + this.timer, 120, 22);
+      }
 
       var p1HpPct = this.p1.hp / this.p1.maxHp;
       ctx.fillStyle = '#1f2937';
