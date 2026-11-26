@@ -10,8 +10,9 @@
   var State = {
     screen: 'TITLE', // 'TITLE' | 'DIFFICULTY' | 'SELECT' | 'FIGHT' | 'PAUSE' | 'VICTORY'
     titleIdx: 0,
-    diffIdx: 1,      // 0: EASY, 1: NORMAL, 2: HARD
-    selIdx: 0,
+    diffIdx: 1,
+    sectionIdx: 0,   // 0: NORMAL (6), 1: SPECIAL ANIME (15), 2: SPECIAL FOOTBALL (10)
+    selIdx: 0,       // Index within the active section's list
     pauseIdx: 0,
     difficulty: 'normal',
     p1Fighter: null,
@@ -25,6 +26,21 @@
     { id: 'normal', label: 'NORMAL', desc: 'TACTICAL • ~50% BLOCK' },
     { id: 'hard',   label: 'HARD',   desc: 'LETHAL AI • ~85% BLOCK' }
   ];
+
+  var SECTIONS = [
+    { id: 'normal',   label: 'NORMAL',  badge: '6',  special: false },
+    { id: 'anime',    label: 'ANIME',   badge: '15', special: true },
+    { id: 'football', label: 'LEGENDS', badge: '10', special: true }
+  ];
+
+  function getSectionFighters(secIdx) {
+    var cat = SECTIONS[secIdx].id;
+    var list = [];
+    for (var i = 0; i < Roster.length; i++) {
+      if (Roster[i].category === cat) list.push(Roster[i]);
+    }
+    return list;
+  }
 
   function boot() {
     Input.init();
@@ -41,13 +57,12 @@
     requestAnimationFrame(loop);
   }
 
-  function pickNonMirrorOpponent(playerIdx) {
+  function pickNonMirrorOpponent(chosenFighter) {
     var pool = [];
     for (var i = 0; i < Roster.length; i++) {
-      if (i !== playerIdx) pool.push(Roster[i]);
+      if (Roster[i].id !== chosenFighter.id) pool.push(Roster[i]);
     }
-    var randIdx = Math.floor(Math.random() * pool.length);
-    return pool[randIdx];
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
   function update() {
@@ -79,22 +94,33 @@
         State.screen = 'TITLE';
       }
     } else if (State.screen === 'SELECT') {
+      var list = getSectionFighters(State.sectionIdx);
+
+      // Switch between 1. NORMAL and 2. SPECIAL (ANIME / LEGENDS) sections
+      if (Input.consume('up') || Input.consume('sp1')) {
+        State.sectionIdx = (State.sectionIdx + 2) % 3;
+        State.selIdx = 0;
+      }
+      if (Input.consume('down') || Input.consume('sp2')) {
+        State.sectionIdx = (State.sectionIdx + 1) % 3;
+        State.selIdx = 0;
+      }
+
+      // Cycle fighters within the active section
       if (Input.consume('left')) {
-        State.selIdx = (State.selIdx + Roster.length - 1) % Roster.length;
+        State.selIdx = (State.selIdx + list.length - 1) % list.length;
       }
       if (Input.consume('right')) {
-        State.selIdx = (State.selIdx + 1) % Roster.length;
+        State.selIdx = (State.selIdx + 1) % list.length;
       }
-      if (Input.consume('up')) {
-        State.selIdx = (State.selIdx + Roster.length - 3) % Roster.length;
+      if (Input.consume('kick') || Input.consume('sp3')) {
+        // Quick jump +3 (next page)
+        State.selIdx = (State.selIdx + 3) % list.length;
       }
-      if (Input.consume('down')) {
-        State.selIdx = (State.selIdx + 3) % Roster.length;
-      }
+
       if (Input.consume('punch') || Input.consume('softLeft')) {
-        State.p1Fighter = Roster[State.selIdx];
-        // Strictly select CPU from the remaining 5 fighters (No Mirror Matches)
-        State.p2Fighter = pickNonMirrorOpponent(State.selIdx);
+        State.p1Fighter = list[State.selIdx];
+        State.p2Fighter = pickNonMirrorOpponent(State.p1Fighter);
         Engine.startMatch(State.p1Fighter, State.p2Fighter, State.difficulty);
         State.screen = 'FIGHT';
       }
@@ -172,37 +198,43 @@
     }
   }
 
+  function findById(id) {
+    for (var i = 0; i < Roster.length; i++) {
+      if (Roster[i].id === id) return Roster[i];
+    }
+    return Roster[0];
+  }
+
   function renderTitle() {
-    // Stylized Arcade Title Header
     ctx.fillStyle = '#11161f';
-    ctx.fillRect(12, 22, 216, 82);
+    ctx.fillRect(12, 18, 216, 76);
     ctx.strokeStyle = '#84cc16';
     ctx.lineWidth = 2;
-    ctx.strokeRect(12, 22, 216, 82);
+    ctx.strokeRect(12, 18, 216, 76);
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 24px monospace';
+    ctx.font = 'bold 22px monospace';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('STREET BRAWL', 120, 56);
+    ctx.fillText('STREET BRAWL', 120, 48);
 
-    ctx.font = 'bold 14px monospace';
-    ctx.fillStyle = '#84cc16';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillStyle = '#a3e635';
+    ctx.fillText('31 FIGHTERS • NORMAL + ANIME + LEGENDS', 120, 68);
 
-    ctx.font = '9px monospace';
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillText('6 FIGHTERS • 100-PT BALANCE', 120, 94);
+    ctx.font = '8px monospace';
+    ctx.fillStyle = '#facc15';
+    ctx.fillText('93 CUSTOM 2D SPECIAL ANIMATIONS', 120, 82);
 
-    // Showcase Two Fighters on Title
-    window.GameRenderer.drawFighterSprite(ctx, Roster[0], 78, 174, 1, 'idle', State.tick, false, false);
-    window.GameRenderer.drawFighterSprite(ctx, Roster[2], 162, 174, -1, 'idle', State.tick + 15, false, false);
+    // Showcase Goku vs Messi on Title Screen
+    window.GameRenderer.drawFighterSprite(ctx, findById('goku'), 76, 174, 1, 'idle', State.tick, false, true);
+    window.GameRenderer.drawFighterSprite(ctx, findById('messi'), 164, 174, -1, 'idle', State.tick + 12, false, true);
 
-    // Menu Options
     var opts = [
       'ARCADE VS CPU',
       'CTRL: ' + Input.getModeLabel()
     ];
     for (var i = 0; i < opts.length; i++) {
-      var y = 206 + i * 28;
+      var y = 208 + i * 28;
       var active = (State.titleIdx === i);
       ctx.fillStyle = active ? '#84cc16' : '#161b24';
       ctx.fillRect(22, y - 15, 196, 22);
@@ -211,7 +243,6 @@
       ctx.fillText((active ? '▶ ' : '') + opts[i], 120, y);
     }
 
-    // Bottom Softkey / Keypad Hint
     ctx.font = '8px monospace';
     ctx.fillStyle = '#6b7280';
     ctx.fillText('[5/ENTER] SELECT   [*] MODE', 120, 304);
@@ -249,88 +280,152 @@
   }
 
   function renderSelect() {
-    var f = Roster[State.selIdx];
+    var list = getSectionFighters(State.sectionIdx);
+    var f = list[State.selIdx];
+    var isSpecialSec = SECTIONS[State.sectionIdx].special;
+
+    // Top Header: Section 1 (NORMAL) vs Section 2 & 3 (SPECIAL: ANIME / LEGENDS)
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = !isSpecialSec ? '#a3e635' : '#6b7280';
+    ctx.fillText('1:NORMAL', 8, 11);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isSpecialSec ? '#facc15' : '#6b7280';
+    ctx.fillText('2:★ SPECIAL ROSTER ★', 232, 11);
+
+    // 3 Side-by-Side Section Tabs (Left = Normal, Middle & Right = Special Box)
+    // Special outer gold glow container around Anime + Legends
+    ctx.strokeStyle = isSpecialSec ? '#facc15' : '#334155';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(83, 14, 151, 22);
+
+    var tabRects = [
+      { x: 6,   w: 72,  idx: 0 }, // NORMAL [6]
+      { x: 85,  w: 72,  idx: 1 }, // ★ ANIME [15]
+      { x: 160, w: 72,  idx: 2 }  // ★ LEGENDS [10]
+    ];
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillStyle = '#84cc16';
-    ctx.fillText('CHOOSE YOUR FIGHTER', 120, 20);
+    for (var t = 0; t < tabRects.length; t++) {
+      var tr = tabRects[t];
+      var sec = SECTIONS[tr.idx];
+      var activeTab = (State.sectionIdx === tr.idx);
 
-    // 3x2 Roster Grid
-    for (var i = 0; i < Roster.length; i++) {
-      var col = i % 3;
-      var row = Math.floor(i / 3);
-      var bx = 14 + col * 72;
-      var by = 30 + row * 36;
-      var active = (i === State.selIdx);
-
-      ctx.fillStyle = active ? '#1e2918' : '#131820';
-      ctx.fillRect(bx, by, 68, 32);
-      ctx.strokeStyle = active ? '#84cc16' : '#2b3340';
-      ctx.lineWidth = active ? 2 : 1;
-      ctx.strokeRect(bx, by, 68, 32);
-
-      ctx.font = 'bold 9px monospace';
-      ctx.fillStyle = active ? '#a3e635' : '#d1d5db';
-      ctx.fillText(Roster[i].name, bx + 34, by + 19);
+      if (sec.special) {
+        ctx.fillStyle = activeTab ? '#facc15' : '#1c1917';
+        ctx.fillRect(tr.x, 16, tr.w, 18);
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = activeTab ? '#090d05' : '#fde047';
+        ctx.fillText('★' + sec.label + '(' + sec.badge + ')', tr.x + tr.w / 2, 28);
+      } else {
+        ctx.fillStyle = activeTab ? '#84cc16' : '#131820';
+        ctx.fillRect(tr.x, 15, tr.w, 20);
+        ctx.strokeStyle = activeTab ? '#a3e635' : '#2b3340';
+        ctx.strokeRect(tr.x, 15, tr.w, 20);
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = activeTab ? '#090d05' : '#d1d5db';
+        ctx.fillText(sec.label + '(' + sec.badge + ')', tr.x + tr.w / 2, 28);
+      }
     }
 
-    // Selected Fighter Live Preview & 100-Point Stat Breakdown
-    ctx.fillStyle = '#11161f';
-    ctx.fillRect(12, 108, 216, 182);
-    ctx.strokeStyle = f.palette.accent;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(12, 108, 216, 182);
+    // 3-Slot Carousel Strip for Active Section + Page Indicator
+    var page = Math.floor(State.selIdx / 3);
+    var totalPages = Math.ceil(list.length / 3);
+    var startIdx = page * 3;
 
-    // Sprite Preview on Left
-    window.GameRenderer.drawFighterSprite(ctx, f, 48, 184, 1, 'idle', State.tick, false, false);
+    for (var slot = 0; slot < 3; slot++) {
+      var itemIdx = startIdx + slot;
+      var bx = 8 + slot * 76;
+      var by = 41;
+      if (itemIdx < list.length) {
+        var item = list[itemIdx];
+        var sel = (itemIdx === State.selIdx);
+
+        ctx.fillStyle = sel ? (isSpecialSec ? '#292112' : '#1e2918') : '#12161f';
+        ctx.fillRect(bx, by, 72, 26);
+        ctx.strokeStyle = sel ? (isSpecialSec ? '#facc15' : '#84cc16') : '#2b3340';
+        ctx.lineWidth = sel ? 2 : 1;
+        ctx.strokeRect(bx, by, 72, 26);
+
+        ctx.font = 'bold 8px monospace';
+        ctx.fillStyle = sel ? (isSpecialSec ? '#fde047' : '#a3e635') : '#d1d5db';
+        ctx.fillText(item.name, bx + 36, by + 16);
+      } else {
+        ctx.fillStyle = '#0d1016';
+        ctx.fillRect(bx, by, 72, 26);
+      }
+    }
+
+    // Carousel Pagination Bar
+    ctx.font = '7px monospace';
+    ctx.fillStyle = isSpecialSec ? '#facc15' : '#9ca3af';
+    ctx.fillText('◀ [4/6] FIGHTER ' + (State.selIdx + 1) + '/' + list.length + ' (PG ' + (page + 1) + '/' + totalPages + ') ▶', 120, 77);
+
+    // Selected Fighter Live Preview & 100-Point Stat Card
+    ctx.fillStyle = isSpecialSec ? '#141218' : '#11161f';
+    ctx.fillRect(10, 82, 220, 206);
+    ctx.strokeStyle = isSpecialSec ? '#facc15' : f.palette.accent;
+    ctx.lineWidth = isSpecialSec ? 1.5 : 1;
+    ctx.strokeRect(10, 82, 220, 206);
+
+    // Special Section Corner Stars
+    if (isSpecialSec) {
+      ctx.font = 'bold 8px monospace';
+      ctx.fillStyle = '#facc15';
+      ctx.textAlign = 'right';
+      ctx.fillText('★ SPECIAL EDITION ★', 224, 93);
+    }
+
+    // Live Animated Sprite Preview
+    window.GameRenderer.drawFighterSprite(ctx, f, 44, 166, 1, 'idle', State.tick, false, isSpecialSec);
 
     ctx.textAlign = 'left';
     ctx.font = 'bold 11px monospace';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(f.name, 84, 124);
+    ctx.fillText(f.name, 78, 102);
 
-    ctx.font = '8px monospace';
+    ctx.font = '7px monospace';
     ctx.fillStyle = f.palette.accent;
-    ctx.fillText(f.title + ' (100 PTS)', 84, 135);
+    ctx.fillText(f.title + ' • 100 PTS', 78, 113);
 
     // 5 Stat Bars
     var keys = ['HP', 'ATK', 'SPD', 'DEF', 'CHG'];
     for (var k = 0; k < keys.length; k++) {
-      var sy = 146 + k * 12;
+      var sy = 125 + k * 12;
       var val = f.stats[keys[k]];
       ctx.fillStyle = '#9ca3af';
-      ctx.fillText(keys[k], 84, sy);
+      ctx.fillText(keys[k], 78, sy);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('' + val, 108, sy);
+      ctx.fillText('' + val, 102, sy);
 
       ctx.fillStyle = '#1f2937';
-      ctx.fillRect(126, sy - 6, 92, 6);
+      ctx.fillRect(120, sy - 6, 100, 6);
       ctx.fillStyle = f.palette.accent;
-      ctx.fillRect(126, sy - 6, Math.round((val / 35) * 92), 6);
+      ctx.fillRect(120, sy - 6, Math.min(100, Math.round((val / 35) * 100)), 6);
     }
 
-    // 3 Special Abilities Summary
+    // 3 Special Abilities Box
     ctx.fillStyle = '#19202c';
-    ctx.fillRect(18, 210, 204, 72);
+    ctx.fillRect(16, 188, 208, 94);
     for (var spIdx = 0; spIdx < f.specials.length; spIdx++) {
       var sp = f.specials[spIdx];
-      var py = 223 + spIdx * 21;
+      var py = 201 + spIdx * 29;
       var keyHint = spIdx === 0 ? '[1]' : (spIdx === 1 ? '[3]' : '[7/9]');
       ctx.font = 'bold 8px monospace';
       ctx.fillStyle = '#facc15';
-      ctx.fillText(keyHint + ' ' + sp.cost + '%', 23, py);
-      ctx.fillStyle = '#f3f4f6';
-      ctx.fillText(sp.name, 74, py);
+      ctx.fillText(keyHint + ' ' + sp.cost + '%', 21, py);
+      ctx.fillStyle = sp.color;
+      ctx.fillText(sp.name, 72, py);
       ctx.font = '7px monospace';
-      ctx.fillStyle = '#9ca3af';
-      ctx.fillText(sp.desc, 23, py + 9);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(sp.desc, 21, py + 10);
     }
 
     ctx.textAlign = 'center';
-    ctx.font = '8px monospace';
+    ctx.font = '7px monospace';
     ctx.fillStyle = '#a3e635';
-    ctx.fillText('[5/ENTER] LOCK IN   [#] BACK', 120, 306);
+    ctx.fillText('[2/8] SECTION  [4/6] HERO  [5] FIGHT  [#] BACK', 120, 306);
   }
 
   function renderPause() {
