@@ -162,7 +162,7 @@
       blocking: false,
       maxHp: maxHp,
       hp: maxHp,
-      charge: 100,
+      charge: 0,
       state: 'idle',
       animFrame: 0,
       attackTimer: 0,
